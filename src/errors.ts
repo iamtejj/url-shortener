@@ -22,3 +22,10 @@ export class DuplicateCodeError extends Error {
     super(`Code '${code}' already exists`);
   }
 }
+
+// 429: the client sent too many requests in the current time window.
+export class TooManyRequestsError extends AppError {
+  constructor(retryAfterSeconds: number) {
+    super(429, "RATE_LIMITED", `Too many requests. Try again in ${retryAfterSeconds} seconds.`);
+  }
+}
