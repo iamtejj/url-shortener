@@ -15,10 +15,6 @@ export const codeParamSchema = z.object({
 
 const router = Router();
 
-// POST /links  -> create a short link (dummy response for now)
-// router.get("/", async (_req:Request, res:Response, next: NextFunction) => {
-//     res.json({ message: "Hello from /links" });
-// });
 
 // Creating links is the expensive, abusable action: 10 per minute per client.
 const createLimiter = rateLimit({ name: "create", limit: 10, windowSeconds: 60 });
