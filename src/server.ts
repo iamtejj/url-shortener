@@ -1,6 +1,8 @@
 import app from "./app.js";
 import { pool } from './db.js'
 import { redis } from "./redis.js";
+import { clickQueue } from "./queue/clicks.js";
+import { queueConnection } from "./queue/connection.js";
 
 const server = app.listen(process.env.PORT ?? 3000, () => {
     console.log("App is listening on port 3000"); 
@@ -20,6 +22,12 @@ function shutdown(signal: string) {
       await redis.close(); // finish pending commands, then close Redis
     } catch (error) {
       console.error("Error occurred while closing Redis:", (error as Error).message);
+    }
+    try {
+      await clickQueue.close(); // stop the job producer
+      queueConnection.disconnect();
+    } catch (error) {
+      console.error("Error occurred while closing the click queue:", (error as Error).message);
     }
     process.exit(err ? 1 : 0);
   });
