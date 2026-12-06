@@ -4,16 +4,18 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "tsx watch --env-file=.env src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
     "migrate": "tsx --env-file=.env src/db/migrate.ts",
     "race-demo": "tsx --env-file=.env src/db/race-demo.ts",
     "cache-demo": "tsx --env-file=.env src/cache/demo.ts",
     "worker": "tsx --env-file=.env src/worker.ts",
-    "queue-demo": "tsx --env-file=.env src/queue/demo.ts"
+    "queue-demo": "tsx --env-file=.env src/queue/demo.ts",
+    "migrate:test": "tsx --env-file=.env.test src/db/migrate.ts",
+    "test": "npm run migrate:test && node --env-file=.env.test --import tsx --test --test-reporter=spec --test-concurrency=1 \"test/**/*.test.ts\"",
+    "test:unit": "node --env-file=.env.test --import tsx --test --test-reporter=spec test/unit.test.ts"
   },
   "keywords": [],
   "author": "",

@@ -8,7 +8,8 @@ import {
   topReferrers,
 } from "../repositories/clicks.js";
 import type { ClickRow, DayCount, ReferrerCount } from "../repositories/clicks.js";
-import { AppError, NotFoundError } from "../errors.js";
+import { NotFoundError } from "../errors.js";
+import { decodeCursor, encodeCursor } from "../cursor.js";
 
 async function assertLinkExists(code: string): Promise<void> {
   const link = await findLinkByCode(code);
@@ -31,22 +32,6 @@ export async function getLinkStats(code: string, days: number): Promise<LinkStat
     topReferrers(code, 5),
   ]);
   return { code, totalClicks, clicksPerDay, topReferrers: referrers };
-}
-
-// ---- cursor helpers: the cursor is just "clickedAt|id" made opaque with base64url ----
-
-function encodeCursor(row: ClickRow): string {
-  return Buffer.from(`${row.clickedAt.toISOString()}|${row.id}`).toString("base64url");
-}
-
-function decodeCursor(cursor: string): { clickedAt: Date; id: number } {
-  const [iso, idText] = Buffer.from(cursor, "base64url").toString().split("|");
-  const clickedAt = new Date(iso ?? "");
-  const id = Number(idText);
-  if (Number.isNaN(clickedAt.getTime()) || !Number.isInteger(id)) {
-    throw new AppError(400, "INVALID_CURSOR", "cursor is not valid");
-  }
-  return { clickedAt, id };
 }
 
 export interface CursorPage {

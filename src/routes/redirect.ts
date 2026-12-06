@@ -1,7 +1,7 @@
 import express from "express";
 import type { Request, Response } from "express";
 import { resolveLink } from "../services/links.js";
-import { codeParamSchema } from "./links.js";
+import { codeParamSchema } from "../schemas.js";
 import { rateLimit } from "../middleware/rate-limit.js";
 import { enqueueClick } from "../queue/clicks.js";
 
