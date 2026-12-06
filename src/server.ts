@@ -4,8 +4,10 @@ import { redis } from "./redis.js";
 import { clickQueue } from "./queue/clicks.js";
 import { queueConnection } from "./queue/connection.js";
 
-const server = app.listen(process.env.PORT ?? 3000, () => {
-    console.log("App is listening on port 3000"); 
+const port = Number(process.env.PORT ?? 3000);
+
+const server = app.listen(port, () => {
+    console.log(`App is listening on port ${port}`);
 })
 
 function shutdown(signal: string) {
