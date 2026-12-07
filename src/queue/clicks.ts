@@ -1,7 +1,8 @@
 import { Queue } from "bullmq";
 import { queueConnection } from "./connection.js";
 import { CLICK_QUEUE, type ClickJob } from "./click-job.js";
-
+import { logger } from "../logger.js";
+const log = logger.child({ component: "click-queue" });
 export const clickQueue = new Queue<ClickJob>(CLICK_QUEUE, {
   connection: queueConnection,
   defaultJobOptions: {
@@ -11,13 +12,13 @@ export const clickQueue = new Queue<ClickJob>(CLICK_QUEUE, {
     removeOnFail: 1000, // keep failed jobs (our "dead letter" list) for inspection
   },
 });
-clickQueue.on("error", (err) => console.error("[queue]", err.message));
+clickQueue.on("error", (err) => log.error({ err }, "queue error"));
 
 // Never throws: losing one click is better than breaking a redirect.
 export async function enqueueClick(click: ClickJob): Promise<void> {
   try {
     await clickQueue.add("click", click);
   } catch (err) {
-    console.error("[queue] could not enqueue click:", (err as Error).message);
+    log.error({ err }, "could not enqueue click");
   }
 }

@@ -2,7 +2,7 @@ import type { ErrorRequestHandler } from "express";
 import { ZodError } from "zod";
 import { AppError } from "../errors.js";
 
-export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   if (err instanceof ZodError) {
     return res.status(400).json({
       error: { code: "VALIDATION_ERROR", message: "Invalid input", details: err.issues },
@@ -19,6 +19,7 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
       error: { code: "INVALID_JSON", message: "Request body is not valid JSON" },
     });
   }
-  console.error(err); // real logging comes on Day 10
+  // req.log already carries the request id, so this line can be matched to its request.
+  req.log.error({ err }, "unhandled error");
   res.status(500).json({ error: { code: "INTERNAL", message: "Something went wrong" } });
 };

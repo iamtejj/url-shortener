@@ -2,17 +2,19 @@
 // It is a SEPARATE process from the web server (src/server.ts).
 import { startClickWorker } from "./workers/click-worker.js";
 import { pool } from "./db.js";
+import { logger } from "./logger.js";
+const log = logger.child({ component: "worker" });
 
 const clickWorker = startClickWorker();
-console.log("[worker] waiting for click jobs...");
+log.info("waiting for click jobs...");
 
 async function shutdown(signal: string) {
-  console.log(`[worker] ${signal} received, finishing running jobs`);
+  log.info({ signal }, "signal received, finishing running jobs");
   try {
     await clickWorker.close(); // lets active jobs finish, takes no new ones
     await pool.end();
   } catch (err) {
-    console.error("[worker] error during shutdown:", (err as Error).message);
+    log.error({ err }, "error during shutdown");
   }
   process.exit(0);
 }

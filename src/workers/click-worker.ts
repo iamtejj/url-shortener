@@ -2,7 +2,8 @@ import { Worker } from "bullmq";
 import { CLICK_QUEUE, type ClickJob } from "../queue/click-job.js";
 import { createWorkerConnection } from "../queue/connection.js";
 import { saveClick } from "../repositories/clicks.js";
-
+import { logger } from "../logger.js";
+const log = logger.child({ component: "click-worker" });
 export function startClickWorker() {
   const connection = createWorkerConnection();
 
@@ -19,9 +20,9 @@ export function startClickWorker() {
 
   worker.on("failed", (job, err) => {
     const tries = `${job?.attemptsMade}/${job?.opts.attempts}`;
-    console.error(`[worker] job ${job?.id} failed (attempt ${tries}): ${err.message}`);
+    log.error({ err, job }, `[worker] job ${job?.id} failed (attempt ${tries})`);
   });
-  worker.on("error", (err) => console.error("[worker]", err.message));
+  worker.on("error", (err) => log.error({ err }, "worker error"));
 
   return {
     worker,

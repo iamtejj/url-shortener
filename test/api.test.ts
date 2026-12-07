@@ -164,3 +164,36 @@ describe("analytics", () => {
     assert.equal(((await res.json()) as { error: { code: string } }).error.code, "INVALID_CURSOR");
   });
 });
+
+
+describe("health", () => {
+  it("GET /health (liveness) returns ok", async () => {
+    const res = await fetch(`${baseUrl}/health`);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { status: "ok" });
+  });
+
+  it("GET /ready (readiness) checks Postgres and Redis", async () => {
+    const res = await fetch(`${baseUrl}/ready`);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { status: "ok", checks: { postgres: "ok", redis: "ok" } });
+  });
+});
+
+describe("request id", () => {
+  it("adds an X-Request-Id header to every response", async () => {
+    const res = await fetch(`${baseUrl}/health`);
+    assert.match(res.headers.get("x-request-id") ?? "", /^[0-9a-f-]{36}$/);
+  });
+
+  it("echoes a request id sent by the caller", async () => {
+    const res = await fetch(`${baseUrl}/health`, { headers: { "x-request-id": "trace-me-42" } });
+    assert.equal(res.headers.get("x-request-id"), "trace-me-42");
+  });
+
+  it("also adds it to error responses", async () => {
+    const res = await fetch(`${baseUrl}/links/nope123`);
+    assert.equal(res.status, 404);
+    assert.ok(res.headers.get("x-request-id"));
+  });
+});

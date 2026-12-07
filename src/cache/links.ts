@@ -2,7 +2,8 @@
 // this file only knows HOW. Every function swallows Redis errors: a broken
 // cache must never break redirects.
 import { redis } from "../redis.js";
-
+import { logger } from "../logger.js";
+const log = logger.child({ component: "cache" });
 const TTL_SECONDS = 60 * 60; // a found link is cached for 1 hour
 const NOT_FOUND_TTL_SECONDS = 30; // "does not exist" is cached only briefly
 const NOT_FOUND_MARKER = "__not_found__";
@@ -20,7 +21,7 @@ export async function getCachedUrl(code: string): Promise<CacheLookup> {
     if (value === NOT_FOUND_MARKER) return { hit: true, url: null };
     return { hit: true, url: value };
   } catch (err) {
-    console.error("[cache] get failed, treating as miss:", (err as Error).message);
+    log.error({ err }, "cache get failed, treating as miss");
     return { hit: false };
   }
 }
@@ -29,7 +30,7 @@ export async function cacheUrl(code: string, url: string): Promise<void> {
   try {
     await redis.set(keyFor(code), url, { EX: TTL_SECONDS });
   } catch (err) {
-    console.error("[cache] set failed:", (err as Error).message);
+    log.error({ err }, "cache set failed");
   }
 }
 
@@ -39,7 +40,7 @@ export async function cacheNotFound(code: string): Promise<void> {
   try {
     await redis.set(keyFor(code), NOT_FOUND_MARKER, { EX: NOT_FOUND_TTL_SECONDS });
   } catch (err) {
-    console.error("[cache] set failed:", (err as Error).message);
+    log.error({ err }, "cache set failed");
   }
 }
 
@@ -49,6 +50,6 @@ export async function invalidateLink(code: string): Promise<void> {
   try {
     await redis.del(keyFor(code));
   } catch (err) {
-    console.error("[cache] delete failed:", (err as Error).message);
+    log.error({ err }, "cache delete failed");
   }
 }

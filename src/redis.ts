@@ -1,4 +1,6 @@
 import { createClient } from "redis";
+import { logger } from "./logger.js";
+const log = logger.child({ component: "redis" });
 
 const { REDIS_URL } = process.env;
 
@@ -15,8 +17,8 @@ export const redis = createClient({
 });
 
 // Without an "error" listener, a Redis problem would crash the whole process.
-redis.on("error", (err) => console.error("[redis]", err.message));
+redis.on("error", (err) => log.error({ err}, "Redis error"));
 
 // Not awaited on purpose: the app may start even if Redis is not up yet.
 // The client keeps retrying in the background.
-redis.connect().catch((err) => console.error("[redis] initial connect failed:", err.message));
+redis.connect().catch((err) => log.error({ err }, "initial Redis connect failed"));

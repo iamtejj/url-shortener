@@ -1,4 +1,6 @@
 import pg from "pg";
+import { logger } from "./logger.js";
+const log = logger.child({ component: "db" });
 
 const { DATABASE_URL } = process.env;
 
@@ -11,3 +13,5 @@ if (!DATABASE_URL) {
 export const pool = new pg.Pool({
   connectionString: DATABASE_URL,
 });
+
+pool.on("error", (err) => log.error({ err }, "unexpected error on an idle database client"));

@@ -1,7 +1,8 @@
 import type { RequestHandler } from "express";
 import { redis } from "../redis.js";
 import { TooManyRequestsError } from "../errors.js";
-
+import { logger } from "../logger.js";
+const log = logger.child({ component: "rate-limit" });
 // Fixed-window counter, run INSIDE Redis as one atomic step:
 //   1. INCR the counter for this client (a new key starts at 1)
 //   2. if the key has no expiry yet, give it one (this starts the window)
@@ -38,7 +39,7 @@ export function rateLimit({ name, limit, windowSeconds }: RateLimitOptions): Req
       [count, ttl] = result;
     } catch (err) {
       // Fail-open: a broken Redis must not block every request.
-      console.error("[rate-limit] Redis failed, allowing request:", (err as Error).message);
+      log.error({ err }, "Redis failed, allowing request");
       return next();
     }
 

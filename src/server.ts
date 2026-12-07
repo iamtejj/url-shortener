@@ -3,40 +3,44 @@ import { pool } from './db.js'
 import { redis } from "./redis.js";
 import { clickQueue } from "./queue/clicks.js";
 import { queueConnection } from "./queue/connection.js";
+import { logger } from "./logger.js";
+
+const log = logger.child({ component: "server" });
 
 const port = Number(process.env.PORT ?? 3000);
 
 const server = app.listen(port, () => {
-    console.log(`App is listening on port ${port}`);
+    log.info({ port }, "app listening");
 })
 
 function shutdown(signal: string) {
-  console.log(`${signal} received, shutting down`);
+  log.info({ signal }, "signal received, shutting down");
 
   server.close(async (err) => {
     // runs when every connection has ended
     try {
       await pool.end();
     } catch (error) {
-      console.error("Error occurred while closing database connection pool:", error);
+      log.error({ err: error }, "error while closing database pool");
     }
     try {
       await redis.close(); // finish pending commands, then close Redis
     } catch (error) {
-      console.error("Error occurred while closing Redis:", (error as Error).message);
+      log.error({ err: error }, "error while closing Redis");
     }
     try {
       await clickQueue.close(); // stop the job producer
       queueConnection.disconnect();
     } catch (error) {
-      console.error("Error occurred while closing the click queue:", (error as Error).message);
+      log.error({ err: error }, "error while closing the click queue");
+
     }
     process.exit(err ? 1 : 0);
   });
 
   // safety net
   setTimeout(() => {
-    console.error("Forced shutdown after timeout");
+    log.error("forced shutdown after timeout");
     process.exit(1);
   }, 10_000).unref();
 }
